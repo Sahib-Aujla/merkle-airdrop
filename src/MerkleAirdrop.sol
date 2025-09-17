@@ -21,7 +21,7 @@ contract MerkleAirdrop {
 
     function claim(address account, uint256 amount, bytes32[] calldata merkleProof) external {
         bytes32 leaf = keccak256(bytes.concat(keccak256(abi.encode(account, amount))));
-        if (!MerkleProof.verify(merkleProof,i_merkleRoot,leaf)) {
+        if (!MerkleProof.verify(merkleProof, i_merkleRoot, leaf)) {
             revert MerkleAirdrop__NotInCallerList();
         }
 
