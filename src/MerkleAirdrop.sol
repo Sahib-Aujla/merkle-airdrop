@@ -8,11 +8,13 @@ contract MerkleAirdrop {
     using SafeERC20 for IERC20;
 
     error MerkleAirdrop__NotInCallerList();
+    error MerkleAirdrop__AlreadyClaimed();
 
     event Claimed(address indexed account, uint256 amount);
 
     IERC20 public immutable i_token;
     bytes32 public immutable i_merkleRoot;
+    mapping (address claimer => bool hasClaimed) s_claimed;
 
     constructor(bytes32 merkleRoot, address token) {
         i_merkleRoot = merkleRoot;
@@ -20,11 +22,14 @@ contract MerkleAirdrop {
     }
 
     function claim(address account, uint256 amount, bytes32[] calldata merkleProof) external {
+        if(s_claimed[account]) {
+            revert MerkleAirdrop__AlreadyClaimed();
+        }
         bytes32 leaf = keccak256(bytes.concat(keccak256(abi.encode(account, amount))));
         if (!MerkleProof.verify(merkleProof, i_merkleRoot, leaf)) {
             revert MerkleAirdrop__NotInCallerList();
         }
-
+        s_claimed[account] = true;
         emit Claimed(account, amount);
         IERC20(i_token).safeTransfer(account, amount);
     }
