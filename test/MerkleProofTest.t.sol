@@ -1,10 +1,13 @@
-//SPDX-License-Identifier: MIT 
+//SPDX-License-Identifier: MIT
 pragma solidity ^0.8.24;
+
 import {Test} from "forge-std/Test.sol";
 import {MerkleAirdrop} from "../src/MerkleAirdrop.sol";
 import {BagelToken} from "../src/BagelToken.sol";
+import {ZkSyncChainChecker} from "foundry-devops/src/ZkSyncChainChecker.sol";
+import {DeployMerkle} from "../script/DeployMerkle.s.sol";
 
-contract MerkleProofTest is Test {
+contract MerkleProofTest is ZkSyncChainChecker, Test {
     // Write your tests here
     MerkleAirdrop merkleAirdrop;
     BagelToken bagelToken;
@@ -20,20 +23,23 @@ contract MerkleProofTest is Test {
     bytes32 proofTwo = 0xe5ebd1e1b5a5478a944ecab36a9a954ac3b6b8216875f6524caa7a1d87096576;
     bytes32[] proof = [proofOne, proofTwo];
 
-    function setUp()external{
-        bagelToken = new BagelToken();
-        bagelToken.mint(bagelToken.owner(),amountToSend);
-        merkleAirdrop = new MerkleAirdrop(merkleRoot,address(bagelToken));
-        bagelToken.transfer(address(merkleAirdrop),amountToSend);
+    function setUp() external {
+        if (!isZkSyncChain()) {
+            (merkleAirdrop, bagelToken) = new DeployMerkle().run();
+        } else {
+            bagelToken = new BagelToken();
+            bagelToken.mint(bagelToken.owner(), amountToSend);
+            merkleAirdrop = new MerkleAirdrop(merkleRoot, address(bagelToken));
+            bagelToken.transfer(address(merkleAirdrop), amountToSend);
 
-        (userAdd,userPriv) = makeAddrAndKey("user");
-
-
+           
+        }
+         (userAdd, userPriv) = makeAddrAndKey("user");
     }
 
-    function testUserCanClaim()external{
+    function testUserCanClaim() external {
         vm.prank(userAdd);
-        merkleAirdrop.claim(userAdd,amountToCollect,proof);
+        merkleAirdrop.claim(userAdd, amountToCollect, proof);
         assert(merkleAirdrop.hasClaimed(userAdd) == true);
     }
 }
